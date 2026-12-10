@@ -13,9 +13,9 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="application-name" content="Гидро-Проект 4К" />
   <meta name="description" content="Инженерное PWA-приложение для расчёта, балансировки и ПНР 4-контурной системы отопления ППР 25x4.2" />
-  <link id="pwa-manifest-link" rel="manifest" href="./manifest.json" />
-  <link id="pwa-apple-icon" rel="apple-touch-icon" href="./icon.svg" />
-  <link id="pwa-favicon" rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.json" />
+  <link id="pwa-apple-icon" rel="apple-touch-icon" />
+  <link id="pwa-favicon" rel="icon" type="image/png" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -594,11 +594,11 @@
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
             <div class="bg-graphite-900 border border-graphite-700 rounded-lg p-3">
               <div class="font-mono text-xs text-volt-400 font-bold mb-1">1. ИСХОДНОЕ ПОЛОЖЕНИЕ</div>
-              <p class="text-xs text-slate-300">Откройте шаровые краны на подаче и обратке всех радиаторов контура на <strong class="text-white">100% (угол 0°)</strong>. Прогрейте ветку при T<sub>под</sub> = 52 °C в течение 45 мин.</p>
+              <p class="text-xs text-slate-300">Откройте шаровые краны на подаче и обратке всех радиаторов контура на <strong class="text-emerald-400">100%</strong> (ручка вдоль трубы, поворот 0°). Прогрейте ветку при T<sub>под</sub> = 52 °C в течение 45 мин.</p>
             </div>
             <div class="bg-graphite-900 border border-graphite-700 rounded-lg p-3">
               <div class="font-mono text-xs text-volt-400 font-bold mb-1">2. ОТ БЛИЖНЕГО К ДАЛЬНЕМУ</div>
-              <p class="text-xs text-slate-300">Начинайте прикрывать нижние ШК (на обратке), двигаясь строго <strong class="text-white">от радиатора №1 к последнему</strong>. Дальний тупиковый радиатор остаётся открытым на 0°.</p>
+              <p class="text-xs text-slate-300">Начинайте прикрывать нижние ШК (на обратке), двигаясь строго <strong class="text-white">от радиатора №1 к последнему</strong>. Дальний тупиковый радиатор остаётся <strong class="text-emerald-400">открытым на 100%</strong> (поворот ручки 0°).</p>
             </div>
             <div class="bg-graphite-900 border border-graphite-700 rounded-lg p-3">
               <div class="font-mono text-xs text-volt-400 font-bold mb-1">3. ВЫДЕРЖКА И ЗАМЕР</div>
@@ -1168,95 +1168,49 @@
     // =========================================================================
     // PWA МОДУЛЬ: ФОНОВЫЙ МАНИФЕСТ И SERVICE WORKER ДЛЯ ОФЛАЙН-РАБОТЫ
     // =========================================================================
-    const PWA_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-      <rect width="512" height="512" rx="112" fill="#141619"/>
-      <rect x="24" y="24" width="464" height="464" rx="92" fill="none" stroke="#FACC15" stroke-width="16"/>
-      <text x="256" y="285" text-anchor="middle" fill="#FACC15" font-family="Arial, sans-serif" font-weight="900" font-size="190">4К</text>
-      <text x="256" y="385" text-anchor="middle" fill="#38BDF8" font-family="monospace" font-weight="700" font-size="44">ГИДРО-ПРОЕКТ</text>
-    </svg>`;
+    function generatePngIconDataUrl(size) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return '';
 
-    function buildManifestJSON() {
-      const iconUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(PWA_ICON_SVG);
+      // Фон
+      ctx.fillStyle = '#141619';
+      ctx.fillRect(0, 0, size, size);
 
-      return JSON.stringify({
-        name: 'Гидро-Проект 4К — Система отопления',
-        short_name: 'Гидро-4К',
-        description: 'Инженерный расчёт, схема, балансировка и ПНР 4-контурной системы отопления ППР 25x4.2',
-        start_url: './index.html',
-        scope: './',
-        display: 'standalone',
-        orientation: 'any',
-        background_color: '#141619',
-        theme_color: '#141619',
-        icons: [
-          {
-            src: iconUri,
-            sizes: '192x192 512x512 any',
-            type: 'image/svg+xml',
-            purpose: 'any maskable'
-          }
-        ]
-      }, null, 2);
+      // Жёлтая рамка
+      const pad = Math.round(size * 0.06);
+      ctx.strokeStyle = '#FACC15';
+      ctx.lineWidth = Math.max(4, Math.round(size * 0.03));
+      ctx.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
+
+      // Текст "4К"
+      ctx.fillStyle = '#FACC15';
+      ctx.font = `900 ${Math.round(size * 0.38)}px Arial, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('4К', size / 2, size * 0.48);
+
+      // Подпись внизу
+      ctx.fillStyle = '#38BDF8';
+      ctx.font = `700 ${Math.round(size * 0.09)}px monospace`;
+      ctx.fillText('ГИДРО-ПРОЕКТ', size / 2, size * 0.77);
+
+      return canvas.toDataURL('image/png');
     }
 
-    const PWA_SW_CODE = `const CACHE_NAME = 'hydro-4k-pwa-v1';
-const ASSETS = ['./', './index.html'];
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).catch(() => {})
-  );
-  self.skipWaiting();
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
-  );
-  self.clients.claim();
-});
-
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      return cached || fetch(event.request).then((response) => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
-        return response;
-      }).catch(() => cached);
-    })
-  );
-});
-`;
-
     function initPWA() {
-      const iconDataUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(PWA_ICON_SVG);
+      const png192 = generatePngIconDataUrl(192);
       const appleIcon = document.getElementById('pwa-apple-icon');
       const favIcon = document.getElementById('pwa-favicon');
-      const manifestLink = document.getElementById('pwa-manifest-link');
 
-      if (appleIcon) appleIcon.href = iconDataUri;
-      if (favIcon) favIcon.href = iconDataUri;
+      if (appleIcon && png192) appleIcon.href = png192;
+      if (favIcon && png192) favIcon.href = png192;
 
-      if (location.protocol === 'http:' || location.protocol === 'https:') {
-        if ('serviceWorker' in navigator) {
-          navigator.serviceWorker.register('./sw.js').catch(() => {
-            try {
-              const swBlob = new Blob([PWA_SW_CODE], { type: 'application/javascript' });
-              navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
-            } catch (err) {}
-          });
-        }
-      } else {
-        try {
-          const manifestBlob = new Blob([buildManifestJSON()], { type: 'application/manifest+json' });
-          if (manifestLink) {
-            manifestLink.href = URL.createObjectURL(manifestBlob);
-          }
-        } catch (e) {}
+      // Регистрируем реальный sw.js при запуске по HTTP/HTTPS (требование Chrome Android)
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
       }
     }
 
@@ -1821,7 +1775,7 @@ self.addEventListener('fetch', (event) => {
             </div>
             <div class="flex justify-between text-slate-300">
               <span>Аналог шаровым краном:</span>
-              <span class="text-amber-400 font-bold">Прикрыть на ${rad.bvAngle}°</span>
+              <span class="text-amber-400 font-bold">${rad.bvFreeAreaPct === 100 ? 'Открыт на 100% (поворот 0°)' : `Открыт на ${rad.bvFreeAreaPct}% (повернуть на ${rad.bvAngle}°)`}</span>
             </div>
           </div>
         ` : ''}
